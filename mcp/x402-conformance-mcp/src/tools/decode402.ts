@@ -3,7 +3,7 @@
  * Accepts a URL to GET, a raw/base64 body, or a JSON object. Deterministic; the
  * only network is an unpaid GET when `url` is given. No secrets.
  */
-import { decodePayload, Finding, hasBlocker, requireField } from '../lib.js';
+import { decodePayload, Finding, hasBlocker, readPaymentRequired, requireField } from '../lib.js';
 
 function checkAmount(amount: unknown, tag: string, offer: any, findings: Finding[]): void {
   if (typeof amount === 'number') {
@@ -58,14 +58,12 @@ export async function decode402(args: any): Promise<unknown> {
   if (args?.url) {
     const res = await fetch(String(args.url), { method: 'GET' });
     const text = await res.text();
-    let body: any;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = undefined;
+    const { value, from, headerUnreadable } = readPaymentRequired(res.headers, text);
+    const result = analyze(value, res.status);
+    if (headerUnreadable) {
+      result.findings.unshift({ severity: 'high', message: 'PAYMENT-REQUIRED header is present but is not base64-encoded JSON; read the body instead' });
     }
-    const result = analyze(body, res.status);
-    return { source: `GET ${args.url}`, httpStatus: res.status, expected402: res.status === 402, ...result };
+    return { source: `GET ${args.url} (${from})`, httpStatus: res.status, expected402: res.status === 402, ...result };
   }
   const { value, encoding } = decodePayload(args);
   return { source: `input (${encoding})`, ...analyze(value, undefined) };

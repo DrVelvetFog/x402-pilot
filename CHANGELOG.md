@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.cursor-plugin/plugin.json` (Cursor), `gemini-extension.json` (Gemini CLI) and `glama.json` (Glama MCP directory), plus a README table of install options for other agents.
 
 ### Fixed
+- `decode_402` (with `url`) and the 402 step of `run_conformance` read the `PAYMENT-REQUIRED` header first and fall back to the body. Before, a correct v2 seller that puts its payment details only in the header was reported as failing.
+- `run_conformance` sends the top-level `x402Version` on `/verify` and `/settle`, taken from the payload. Before, a strict facilitator could reject a valid payment.
+- `run_conformance`'s tamper test changes the signature (or the signed transaction, on chains with no separate signature). Before, it could change the resource URL instead, or only base64 padding, and report a correct facilitator as failing.
+- README badges: v0.3.0 and 17 chains.
 - `scripts/bump_version.py` now updates and checks every version entry in a file. Before, it only touched the first, so the `x402-pilot-skills` entry in `marketplace.json` stayed at 0.2.0 in the 0.3.0 release.
 - The conformance server's build output starts with `#!/usr/bin/env node`, so it runs as an installed command.
 
