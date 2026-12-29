@@ -41,6 +41,32 @@ export function decodePayload(args: { json?: unknown; raw?: string }): {
   }
 }
 
+/**
+ * Read the PaymentRequired object from an HTTP response. v2 carries it base64-encoded in
+ * the PAYMENT-REQUIRED header (transports-v2/http.md); v1 carries it in the body.
+ */
+export function readPaymentRequired(headers: Headers, bodyText: string): {
+  value: any;
+  from: 'PAYMENT-REQUIRED header' | 'body';
+  headerUnreadable: boolean;
+} {
+  const header = headers.get('payment-required');
+  if (header) {
+    try {
+      return { value: decodePayload({ raw: header }).value, from: 'PAYMENT-REQUIRED header', headerUnreadable: false };
+    } catch {
+      /* fall through to the body */
+    }
+  }
+  let value: any;
+  try {
+    value = JSON.parse(bodyText);
+  } catch {
+    value = undefined;
+  }
+  return { value, from: 'body', headerUnreadable: !!header };
+}
+
 /** Locate the plugin root (the dir containing .x402-specs/). Honors CLAUDE_PLUGIN_ROOT. */
 export function pluginRoot(): string {
   const env = process.env.CLAUDE_PLUGIN_ROOT;
